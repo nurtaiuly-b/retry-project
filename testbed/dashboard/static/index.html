@@ -9,28 +9,36 @@
     --bg: #f4f6f9; --card: #fff; --line: #e1e6ed; --text: #1b2430; --muted: #6b7785;
     --A: #e8590c; --B: #1c7ed6; --ok: #2b8a3e; --warn: #e67700; --bad: #e03131;
     --okbg: #ebfbee; --badbg: #fff0f0;
+    --pop: 0 14px 28px rgba(27,36,48,.14);
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 "Segoe UI", system-ui, sans-serif; }
   .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 16px 40px; }
-  h1 { margin: 0 0 4px; font-size: 24px; }
-  .lead { margin: 0 0 18px; color: var(--muted); }
+  h1 { margin: 0 0 16px; font-size: 24px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
+  /* ---- stories: short card, details appear under it on hover ---- */
   .stories { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-  .story { text-align: left; font: inherit; color: inherit; background: #fff; cursor: pointer;
-           border: 2px solid var(--line); border-radius: 14px; padding: 14px 16px; transition: .15s; }
-  .story:hover:not(:disabled) { border-color: var(--text); }
-  .story .n { font-size: 13px; font-weight: 700; color: var(--muted); }
-  .story b { display: block; font-size: 16px; margin: 2px 0 4px; }
-  .story .txt { display: block; color: var(--muted); font-size: 14px; }
-  .story .vs { display: block; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
-  .story .go { display: block; margin-top: 10px; font-weight: 700; color: var(--text); }
-  .story { display: flex; flex-direction: column; }
-  .story .go { margin-top: auto; padding-top: 10px; }
+  .story { position: relative; display: flex; flex-direction: column; text-align: left; font: inherit; color: inherit;
+           background: #fff; cursor: pointer; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; transition: border-color .15s; }
+  .story .n { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .story b { display: block; font-size: 16px; line-height: 1.3; margin: 3px 0 0; }
+  .story .go { margin-top: auto; padding-top: 10px; font-size: 14px; font-weight: 700; }
   .story.sel { border-color: var(--text); box-shadow: 0 0 0 3px rgba(27,36,48,.08); }
   .story:disabled { cursor: default; }
-  .story:disabled:not(.sel) { opacity: .45; }
+  .story:disabled:not(.sel) > :not(.more) { opacity: .45; }
+  .story .more { display: none; position: absolute; z-index: 20; left: -2px; right: -2px; top: 100%;
+                 background: #fff; border: 2px solid var(--text); border-top: 0; border-radius: 0 0 14px 14px;
+                 padding: 2px 14px 14px; box-shadow: var(--pop); animation: pop .12s ease-out; }
+  .story .more .txt { display: block; font-size: 14px; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--line); }
+  .ab { display: flex; gap: 7px; align-items: baseline; margin-top: 7px; font-size: 13px; font-weight: 600; }
+  .t { flex: none; color: #fff; border-radius: 4px; padding: 0 6px; font-size: 12px; font-weight: 700; }
+  .t.A { background: var(--A); } .t.B { background: var(--B); }
+  @media (hover: hover) {
+    .story:hover, .story:focus-visible { border-color: var(--text); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .story:hover .more, .story:focus-visible .more { display: block; }
+  }
 
   .progress { display: flex; align-items: center; gap: 12px; margin: 16px 0; min-height: 34px; }
   .track { position: relative; flex: 1; height: 10px; background: #e7ebf0; border-radius: 6px; overflow: hidden; }
@@ -39,26 +47,51 @@
   #phase { min-width: 300px; font-weight: 600; }
   #stop { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
 
+  /* ---- shops: big number + one meter, details appear under it on hover ---- */
   .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .lane { border-top: 6px solid var(--line); min-width: 0; }
+  .lane { position: relative; border-top: 6px solid var(--line); min-width: 0; }
   .lane.A { border-top-color: var(--A); } .lane.B { border-top-color: var(--B); }
   .who { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
   .tag { color: #fff; border-radius: 6px; padding: 0 9px; }
   .A .tag { background: var(--A); } .B .tag { background: var(--B); }
   .big { margin: 14px 0 2px; font-size: 56px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   .cap { color: var(--muted); }
-  .load { margin-top: 16px; font-size: 15px; }
-  .load b { font-variant-numeric: tabular-nums; }
-  .meter { position: relative; height: 16px; background: #e7ebf0; border-radius: 6px; margin-top: 6px; overflow: hidden; }
+  .load { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; font-size: 14px; color: var(--muted); }
+  .load b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .meter { position: relative; height: 12px; background: #e7ebf0; border-radius: 6px; margin-top: 6px; overflow: hidden; }
   .meter .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--ok); transition: width .45s, background .3s; }
   .meter .line { position: absolute; top: 0; bottom: 0; left: 20%; width: 3px; background: var(--text); }
-  .say { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #f4f6f9; min-height: 44px; }
+  .say { margin-top: 14px; padding: 9px 12px; border-radius: 10px; background: #f4f6f9; min-height: 42px; font-size: 15px; }
+  .say:empty { visibility: hidden; }
   .say.bad { background: var(--badbg); color: var(--bad); font-weight: 600; }
   .say.good { background: var(--okbg); color: var(--ok); font-weight: 600; }
+  .lane .more { display: none; position: absolute; z-index: 15; left: -1px; right: -1px; top: calc(100% - 12px);
+                background: #fff; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px;
+                padding: 4px 18px 16px; box-shadow: var(--pop); animation: pop .12s ease-out; font-size: 14px; }
+  .lane .more .what { margin: 0 0 10px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 16px; margin: 0 0 12px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .svc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .svc caption { text-align: left; font-weight: 700; padding-bottom: 4px; }
+  .svc th { font-weight: 600; color: var(--muted); font-size: 12px; text-align: right; padding: 2px 0 4px 10px; }
+  .svc td { text-align: right; padding: 3px 0 3px 10px; border-top: 1px solid var(--line); }
+  .svc th:first-child, .svc td:first-child { text-align: left; padding-left: 0; }
+  .svc tr.hot td { color: var(--bad); font-weight: 600; }
+  @media (hover: hover) {
+    .lane:hover { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .lane:hover .more { display: block; }
+  }
+  .hint { color: var(--muted); font-weight: 400; font-size: 13px; }
 
   .chartcard { margin-top: 14px; }
   .chartcard h2 { margin: 0 0 8px; font-size: 15px; }
-  canvas { display: block; width: 100%; height: 230px; }
+  .plot { position: relative; }
+  canvas { display: block; width: 100%; height: 230px; cursor: crosshair; }
+  .tip { position: absolute; top: 6px; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 10px;
+         padding: 8px 11px; font-size: 13px; box-shadow: var(--pop); white-space: nowrap; display: none; }
+  .tip .h { font-weight: 700; margin-bottom: 4px; }
+  .tip .ab { margin-top: 3px; font-weight: 400; }
+  .tip .m { color: var(--muted); margin-top: 4px; }
   .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 6px; }
   .legend i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 6px; }
 
@@ -67,7 +100,7 @@
   .result p { margin: 0; font-size: 17px; }
   .hidden { display: none; }
   .offline { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); background: var(--bad); color: #fff;
-             padding: 8px 16px; border-radius: 8px; display: none; z-index: 5; }
+             padding: 8px 16px; border-radius: 8px; display: none; z-index: 30; }
   @media (max-width: 1100px) { .stories { grid-template-columns: 1fr 1fr 1fr; } }
   @media (max-width: 820px) {
     .stories, .lanes { grid-template-columns: 1fr; }
@@ -75,18 +108,22 @@
     .progress { flex-wrap: wrap; }
     .big { font-size: 44px; }
   }
+  /* touch screens have no hover: show the story details inline instead */
+  @media (hover: none) {
+    .story .more { display: block; position: static; border: 0; box-shadow: none; padding: 0; animation: none; }
+    .hint { display: none; }
+  }
 </style>
 </head>
 <body>
 <div class="offline" id="offline">No connection to the server. Is Docker running?</div>
 <div class="wrap">
   <h1>Retry Storm Lab</h1>
-  <p class="lead">Two identical shops. The same crowd hits both at the same moment. The only difference is how they <b>retry</b> failed requests.</p>
 
   <div class="stories" id="stories"></div>
 
   <div class="progress">
-    <span id="phase">Click one of the stories.</span>
+    <span id="phase">Pick a story.</span>
     <div class="track"><div class="zone" id="zone"></div><div class="fill" id="fill"></div></div>
     <button id="stop" class="hidden">Stop</button>
   </div>
@@ -97,8 +134,8 @@
   </div>
 
   <div class="card chartcard">
-    <h2>Requests reaching the warehouse per second</h2>
-    <canvas id="chart"></canvas>
+    <h2>Requests reaching the warehouse per second <span class="hint">· hover the chart for exact numbers</span></h2>
+    <div class="plot"><canvas id="chart"></canvas><div class="tip" id="tip"></div></div>
     <div class="legend">
       <span><i style="background:var(--A)"></i>shop A</span>
       <span><i style="background:var(--B)"></i>shop B</span>
@@ -111,51 +148,65 @@
 </div>
 
 <script>
-// Three ready-made stories. Each one = one 30-second run of the testbed.
+// Five ready-made stories. Each one = one 30-second run of the testbed.
+// Only `role` and `title` are on the card; `text` and the A/B names appear on hover.
 const STORIES = [
   { role: "The problem",
     title: "Sale-day crowd",
     text: "For 8 seconds 150 customers per second arrive, but the warehouse can serve only 100 per second.",
-    vs: "A retries without limit · B retries with a limit",
     run: {scenario: "burst", A: "backoff", B: "adaptive", delay: 0},
     A: "Retries without limit (like pressing F5)", B: "Retries with a limit (adaptive budget)",
     lesson: "Takeaway: unlimited retries kill the system by themselves. A retry budget saves it." },
   { role: "The baseline paper",
     title: "RetryGuard switches retries off",
     text: "The same crowd. RetryGuard watches the share of rejected calls and turns retries off while it stays high.",
-    vs: "A retries without limit · B RetryGuard",
     run: {scenario: "burst", A: "backoff", B: "retryguard", delay: 0},
     A: "Retries without limit", B: "RetryGuard (retries off during overload)",
     lesson: "Takeaway: the paper's idea works on real services too: once the retries are switched off, the storm ends." },
   { role: "Our research question",
-    title: "Late \u201cI\u2019m overloaded\u201d warning",
-    text: "The same crowd. The warehouse warns \u201cI\u2019m overloaded, stop retrying\u201d, but the warning arrives 3 seconds late.",
-    vs: "A trusts the late warning · B ignores old warnings (idea v1)",
+    title: "Late “I’m overloaded” warning",
+    text: "The same crowd. The warehouse warns “I’m overloaded, stop retrying”, but the warning arrives 3 seconds late.",
     run: {scenario: "burst", A: "adaptive", B: "adaptive_stale", delay: 3000},
     A: "Limit, trusts the late warning", B: "Limit, ignores old warnings (v1)",
     lesson: "Takeaway: with a small budget a 3-second delay barely matters: the budget already keeps retries from exploding." },
   { role: "The cost of idea v1",
     title: "Random glitches, no crowd",
     text: "No crowd. For 6 seconds the warehouse randomly fails every third request. A second try usually works.",
-    vs: "A trusts the late warning · B ignores old warnings (v1)",
     run: {scenario: "transient", A: "signal", B: "signal_stale", delay: 3000},
     A: "Limit, trusts the late warning", B: "Limit, ignores old warnings (v1)",
     lesson: "Takeaway: v1 treats a late warning as a missing one and turns retries off, so where retries are needed we lose customers." },
   { role: "Our fix",
     title: "Same glitches, fixed rule (v2)",
     text: "The same glitches and the same 3-second delay. v2 compares the age of a warning with its normal delay.",
-    vs: "A idea v1 · B our fix v2",
     run: {scenario: "transient", A: "signal_stale", B: "signal_stale_v2", delay: 3000},
     A: "Ignores old warnings (v1)", B: "Our fix (v2)",
     lesson: "Takeaway: a warning that is always 3 seconds late is not stale. v2 keeps the useful retries and the customers." },
 ];
+// What each retry policy does, in one sentence (shown when you hover a shop).
+const POLICY_INFO = {
+  none: "Never retries: a failed request is a lost customer.",
+  backoff: "Retries up to 3 times at each layer, waiting a little longer each time. One customer can turn into up to 16 warehouse requests.",
+  static: "Retries are allowed, but never more than 10% of all requests.",
+  adaptive: "Retry budget of up to 20% that shrinks when the warehouse looks overloaded (its own error rate or the warehouse’s warning).",
+  adaptive_stale: "Like the adaptive budget, but a warning older than 0.3 s is trusted less, and after 1.8 s it assumes “overloaded” (idea v1).",
+  signal: "Retry budget driven only by the warehouse’s “I’m overloaded” warning.",
+  signal_stale: "Warning-only budget + idea v1: an old warning counts as “overloaded”, so retries stop.",
+  signal_stale_v2: "Our fix: judges a warning’s age against its normal delay; when unsure it keeps half the budget instead of zero.",
+  retryguard: "RetryGuard (the paper): watches the share of rejected calls and switches retries off while it stays above 20%.",
+  guard_budget: "A 10% retry budget plus the RetryGuard on/off switch.",
+  cb: "Circuit breaker: after many failures it stops calling for 1 s, then lets one test request through.",
+};
+const SERVICES = [["gateway", "gateway"], ["orders", "orders"], ["inventory", "warehouse"], ["payment", "payment"]];
 const $ = id => document.getElementById(id);
 const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
-let S = null, current = null;
+let S = null, current = null, hoverX = null;
 
 $("stories").innerHTML = STORIES.map((s, i) =>
-  `<button class="story" data-i="${i}"><div class="n">Story ${i + 1} · ${s.role}</div><b>${s.title}</b>
-   <span class="txt">${s.text}</span><span class="vs">${s.vs}</span><div class="go">▶ Run (30 s)</div></button>`).join("");
+  `<button class="story" data-i="${i}"><span class="n">${i + 1} · ${s.role}</span><b>${s.title}</b>
+   <span class="go">▶ Run</span>
+   <span class="more"><span class="txt">${s.text}</span>
+     <span class="ab"><span class="t A">A</span><span>${s.A}</span></span>
+     <span class="ab"><span class="t B">B</span><span>${s.B}</span></span></span></button>`).join("");
 $("stories").onclick = async e => {
   const b = e.target.closest(".story");
   if (!b || b.disabled) return;
@@ -169,9 +220,10 @@ $("stop").onclick = async () => { await fetch("/api/stop", {method: "POST"}); po
 for (const lane of ["A", "B"]) $("lane" + lane).innerHTML = `
   <div class="who"><span class="tag">${lane}</span><span id="name${lane}">Shop ${lane}</span></div>
   <div class="big" id="num${lane}">—</div><div class="cap">of customers got an answer</div>
-  <div class="load" id="load${lane}">The warehouse receives <b>0</b> requests/s, it can handle <b>100</b></div>
+  <div class="load"><span id="loadl${lane}">Warehouse load</span><span id="load${lane}"><b>0</b> / 100 req/s</span></div>
   <div class="meter"><div class="bar" id="bar${lane}"></div><div class="line" id="line${lane}"></div></div>
-  <div class="say" id="say${lane}"></div>`;
+  <div class="say" id="say${lane}"></div>
+  <div class="more" id="more${lane}"></div>`;
 
 function storyOf(params) {
   return STORIES.find(s => params && s.run.scenario === params.scenario && s.run.A === params.A &&
@@ -187,12 +239,13 @@ function paintLane(lane, busy) {
   $("num" + lane).textContent = pct(v);
   $("num" + lane).style.color = v == null ? "" : v >= .9 ? "var(--ok)" : v >= .6 ? "var(--warn)" : "var(--bad)";
   // load on the warehouse: live while running, the peak after the run
-  let inv = 0, cap = 100, label = "The warehouse receives";
+  let inv = 0, cap = 100, label = "Warehouse load";
   if (started && L) {
     if (busy) { inv = L.inv_received; cap = L.inv_capacity; }
-    else { inv = Math.max(0, ...S.samples.filter(p => p[lane]).map(p => p[lane].inv_received)); label = "At the worst moment the warehouse received"; }
+    else { inv = Math.max(0, ...S.samples.filter(p => p[lane]).map(p => p[lane].inv_received)); label = "Warehouse load at the worst moment"; }
   }
-  $("load" + lane).innerHTML = `${label} <b>${Math.round(inv)}</b> requests/s, it can handle <b>${Math.round(cap)}</b>`;
+  $("loadl" + lane).textContent = label;
+  $("load" + lane).innerHTML = `<b>${Math.round(inv)}</b> / ${Math.round(cap)} req/s`;
   $("bar" + lane).style.width = Math.min(100, inv / 500 * 100) + "%";
   $("bar" + lane).style.background = inv > cap * 1.05 ? "var(--bad)" : inv > cap * .8 ? "var(--warn)" : "var(--ok)";
   $("line" + lane).style.left = `calc(${Math.min(100, cap / 500 * 100)}% - 1px)`;
@@ -211,6 +264,43 @@ function paintLane(lane, busy) {
   }
   $("say" + lane).className = "say " + cls;
   $("say" + lane).textContent = txt;
+  $("more" + lane).innerHTML = laneDetails(lane, L, started);
+}
+
+// The hover panel of a shop: what its policy does, the numbers behind the big %, every service right now.
+function laneDetails(lane, L, started) {
+  let h = "";
+  const pol = current && S.params ? S.params[lane] : null;
+  h += `<p class="what">${pol ? (POLICY_INFO[pol] || pol) : "Pick a story to see what this shop does."}</p>`;
+  const rows = [];
+  const sm = current && S.status === "done" && S.summary ? S.summary[lane] : null;
+  if (sm) {
+    rows.push(["Customers answered", `${sm.served} of ${sm.users}`]);
+    rows.push(["Answered during the problem", pct(sm.bad_success)]);
+    rows.push(["Back to normal", sm.recovery_s == null ? "never" : sm.recovery_s === 0 ? "right away" : `${sm.recovery_s} s after the problem`]);
+    rows.push(["Warehouse requests per customer", "×" + sm.amplification.toFixed(2)]);
+    rows.push(["Retries made (all layers)", sm.retries.toLocaleString("en")]);
+    rows.push(["Worst load", `${Math.round(sm.peak_load * 100)} req/s = ${sm.peak_load.toFixed(1)}× capacity`]);
+  } else if (started && L) {
+    rows.push(["Customers answered so far", L.completed ? `${L.served} of ${L.completed}` : "—"]);
+    rows.push(["Answered in the last second", pct(L.success_now)]);
+    rows.push(["Retries per second", Math.round(L.retries)]);
+    rows.push(["Warehouse requests per customer", L.amplification ? "×" + L.amplification.toFixed(1) : "—"]);
+  }
+  if (rows.length) h += `<dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+  if (L && L.services) {
+    h += `<table class="svc"><caption>Services right now</caption>
+      <tr><th>service</th><th>in, req/s</th><th>queue</th><th>busy workers</th><th>failed/s</th></tr>`;
+    for (const [key, label] of SERVICES) {
+      const s = L.services[key];
+      if (!s) { h += `<tr class="hot"><td>${label}</td><td colspan="4">not answering</td></tr>`; continue; }
+      const hot = s.queue_limit && s.queued >= s.queue_limit * .5;
+      h += `<tr class="${hot ? "hot" : ""}"><td>${label}</td><td>${Math.round(s.received)}</td>
+        <td>${s.queued} / ${s.queue_limit}</td><td>${s.in_flight} / ${s.workers}</td><td>${Math.round(s.rejected)}</td></tr>`;
+    }
+    h += `</table>`;
+  }
+  return h;
 }
 
 function paintChart() {
@@ -237,6 +327,27 @@ function paintChart() {
   else { c.strokeStyle = "#1b2430"; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(L, Y(100)); c.lineTo(W - R, Y(100)); c.stroke(); c.setLineDash([]); }
   line("A", "inv_received", "#e8590c", 3);
   line("B", "inv_received", "#1c7ed6", 3);
+
+  // hover: vertical guide, dots on both lines and a small box with the exact numbers
+  const tip = $("tip");
+  if (hoverX == null || !sm.length) { tip.style.display = "none"; return; }
+  const want = (hoverX - L) / pw * dur;
+  let p = sm[0];
+  for (const q of sm) if (Math.abs(q.t - want) < Math.abs(p.t - want)) p = q;
+  const x = X(p.t);
+  c.strokeStyle = "rgba(27,36,48,.35)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x, T); c.lineTo(x, T + ph); c.stroke();
+  for (const [lane, col] of [["A", "#e8590c"], ["B", "#1c7ed6"]]) {
+    if (!p[lane]) continue;
+    c.fillStyle = col; c.strokeStyle = "#fff"; c.lineWidth = 2;
+    c.beginPath(); c.arc(x, Y(p[lane].inv_received), 5, 0, Math.PI * 2); c.fill(); c.stroke();
+  }
+  const ov = S.overload, when = p.t < ov[0] ? "normal day" : p.t < ov[1] ? "problem" : "after the problem";
+  const row = lane => p[lane] ? `<div class="ab"><span class="t ${lane}">${lane}</span><span><b>${Math.round(p[lane].inv_received)}</b> req/s to the warehouse · ${pct(p[lane].success)} answered</span></div>` : "";
+  const cap = p.A ? p.A.capacity : 100;
+  tip.innerHTML = `<div class="h">${Math.max(0, p.t).toFixed(1)} s · ${when}</div>${row("A")}${row("B")}<div class="m">the warehouse can handle ${Math.round(cap)} req/s</div>`;
+  tip.style.display = "block";
+  const tw = tip.offsetWidth;
+  tip.style.left = (x + 14 + tw > W ? x - 14 - tw : x + 14) + "px";
 }
 
 function paintResult() {
@@ -257,14 +368,14 @@ function paintProgress(busy) {
   for (const b of $("stories").children) {
     b.classList.toggle("sel", current === STORIES[+b.dataset.i] && S.status !== "idle");
     b.disabled = busy;
-    b.querySelector(".go").textContent = busy && current === STORIES[+b.dataset.i] ? "running…" : "▶ Run (30 s)";
+    b.querySelector(".go").textContent = busy && current === STORIES[+b.dataset.i] ? "running…" : "▶ Run";
   }
   $("stop").classList.toggle("hidden", !busy);
   const dur = S.duration || 30, ov = current ? S.overload : [0, 0];
   $("zone").style.left = ov[0] / dur * 100 + "%";
   $("zone").style.width = (ov[1] - ov[0]) / dur * 100 + "%";
   $("fill").style.width = (current ? S.elapsed / dur * 100 : 0) + "%";
-  let p = "Click one of the stories.";
+  let p = "Pick a story. Each run takes 30 s.";
   if (S.status === "preparing") p = "Preparing the shops…";
   if (S.status === "running") {
     const t = Math.floor(S.elapsed);
@@ -272,8 +383,11 @@ function paintProgress(busy) {
   }
   if (S.status === "finishing") p = "Computing the result…";
   if (S.status === "done") p = "Done. See the result below.";
-  $("phase").textContent = p;
+  $("phase").innerHTML = p + (busy ? "" : ` <span class="hint">Hover a card for details.</span>`);
 }
+
+$("chart").addEventListener("mousemove", e => { hoverX = e.clientX - $("chart").getBoundingClientRect().left; if (S) paintChart(); });
+$("chart").addEventListener("mouseleave", () => { hoverX = null; if (S) paintChart(); });
 
 async function poll() {
   try { S = await (await fetch("/api/state", {cache: "no-store"})).json(); $("offline").style.display = "none"; }
