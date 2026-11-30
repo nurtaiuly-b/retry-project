@@ -2,9 +2,13 @@
 
 Each scenario gives the NEW-request arrival rate lambda(t) in req/s.
 rho = lambda / mu0 is the load relative to Service B's starting capacity.
+
+Extension scenarios may also give:
+  error_rate(t)       share of ACCEPTED attempts that fail anyway (transient errors)
+  capacity_factor(t)  share of B's capacity that is alive (partial failure of B)
 """
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Optional
 
 
 @dataclass(frozen=True)
@@ -12,6 +16,8 @@ class Scenario:
     name: str
     description: str
     rate: Callable[[float], float]
+    error_rate: Optional[Callable[[float], float]] = None
+    capacity_factor: Optional[Callable[[float], float]] = None
 
 
 SCENARIOS = {
@@ -36,3 +42,22 @@ SCENARIOS = {
         lambda t: 480.0 if 30 <= t < 40 else 80.0,
     ),
 }
+
+# --- extension scenarios (not part of the baseline benchmark, see run_extended.py) ---
+EXT_SCENARIOS = {
+    "transient": Scenario(
+        "transient",
+        "Transient errors: 60 req/s, B is NOT overloaded, but 30% of attempts fail for 60s "
+        "(t=30..90s). Here a retry is useful.",
+        lambda t: 60.0,
+        error_rate=lambda t: 0.3 if 30 <= t < 90 else 0.0,
+    ),
+    "degrade": Scenario(
+        "degrade",
+        "Partial failure: load stays 80 req/s, but half of B's replicas are down for 60s "
+        "(t=30..90s, capacity 100 -> 50).",
+        lambda t: 80.0,
+        capacity_factor=lambda t: 0.5 if 30 <= t < 90 else 1.0,
+    ),
+}
+ALL_SCENARIOS = {**SCENARIOS, **EXT_SCENARIOS}
