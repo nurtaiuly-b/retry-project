@@ -1,0 +1,120 @@
+name: retrylab
+# Experimental testbed: 4 HTTP microservices + experiment runner.
+#
+#   load generator --> gateway --> orders --+--> inventory   (the bottleneck)
+#                                           +--> payment
+#
+# Capacity = WORKERS / SERVICE_TIME:
+#   inventory: 4 workers x 40 ms  -> about 100 requests/s   (bottleneck)
+#   payment:   4 workers x 20 ms  -> about 200 requests/s
+#   orders:   64 workers x  5 ms  (also waits for its downstream calls)
+#   gateway: 256 workers x  2 ms
+
+x-service: &service
+  build: .
+  image: retrylab:latest
+  command: python -m service.app
+  volumes:
+    - ./service:/app/service:ro
+    - ./runner:/app/runner:ro
+
+services:
+  inventory:
+    <<: *service
+    environment:
+      SERVICE_NAME: inventory
+      WORKERS: "4"
+      SERVICE_TIME_MS: "40"
+      QUEUE_LIMIT: "40"
+
+  payment:
+    <<: *service
+    environment:
+      SERVICE_NAME: payment
+      WORKERS: "4"
+      SERVICE_TIME_MS: "20"
+      QUEUE_LIMIT: "40"
+
+  orders:
+    <<: *service
+    environment:
+      SERVICE_NAME: orders
+      WORKERS: "64"
+      SERVICE_TIME_MS: "5"
+      QUEUE_LIMIT: "128"
+      DOWNSTREAMS: "inventory=http://inventory:8000,payment=http://payment:8000"
+    depends_on: [inventory, payment]
+
+  gateway:
+    <<: *service
+    environment:
+      SERVICE_NAME: gateway
+      WORKERS: "256"
+      SERVICE_TIME_MS: "2"
+      QUEUE_LIMIT: "256"
+      DOWNSTREAMS: "orders=http://orders:8000"
+    ports:
+      - "8000:8000"
+    depends_on: [orders]
+
+  # ---- Shop B: an identical copy of the 4 services, used only by the dashboard
+  # (the dashboard runs shop A and shop B side by side with different retry policies).
+  b-inventory:
+    <<: *service
+    environment:
+      SERVICE_NAME: b-inventory
+      WORKERS: "4"
+      SERVICE_TIME_MS: "40"
+      QUEUE_LIMIT: "40"
+
+  b-payment:
+    <<: *service
+    environment:
+      SERVICE_NAME: b-payment
+      WORKERS: "4"
+      SERVICE_TIME_MS: "20"
+      QUEUE_LIMIT: "40"
+
+  b-orders:
+    <<: *service
+    environment:
+      SERVICE_NAME: b-orders
+      WORKERS: "64"
+      SERVICE_TIME_MS: "5"
+      QUEUE_LIMIT: "128"
+      DOWNSTREAMS: "inventory=http://b-inventory:8000,payment=http://b-payment:8000"
+    depends_on: [b-inventory, b-payment]
+
+  b-gateway:
+    <<: *service
+    environment:
+      SERVICE_NAME: b-gateway
+      WORKERS: "256"
+      SERVICE_TIME_MS: "2"
+      QUEUE_LIMIT: "256"
+      DOWNSTREAMS: "orders=http://b-orders:8000"
+    depends_on: [b-orders]
+
+  # Web page: http://localhost:8080  (shop A = the 4 services above, shop B = b-*)
+  dashboard:
+    <<: *service
+    command: python -m dashboard.server
+    volumes:
+      - ./service:/app/service:ro
+      - ./runner:/app/runner:ro
+      - ./dashboard:/app/dashboard:ro
+    ports:
+      - "8080:8080"
+    depends_on: [gateway, b-gateway]
+
+  # Runs the experiments. Not started by `docker compose up`;
+  # use `docker compose run --rm runner ...` (see README).
+  runner:
+    <<: *service
+    command: python -m runner.experiment
+    volumes:
+      - ./service:/app/service:ro
+      - ./runner:/app/runner:ro
+      - ./results:/app/results
+    profiles: ["run"]
+    depends_on: [gateway]

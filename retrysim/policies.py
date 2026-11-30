@@ -4,6 +4,9 @@
   allow(n, attempt) -> of n rejected requests, how many may retry?
   schedule(...)     -> when do the allowed retries go out again?
   observe(...)      -> look at what happened this step (used by controllers)
+                       `rejected` = overload rejections of B; `errors` = transient
+                       errors (B accepted the attempt, but it failed) - an extension,
+                       the baseline policies ignore it.
 
 Policies work on COUNTS of requests (not single requests) so the simulation is fast.
 """
@@ -34,7 +37,7 @@ class Policy:
         """Return a list of (delay_in_steps, count)."""
         return [(1, n)]
 
-    def observe(self, offered: int, rejected: int, dt: float):
+    def observe(self, offered: int, rejected: int, dt: float, errors: int = 0):
         pass
 
 
@@ -125,7 +128,7 @@ class RetryGuard(ExponentialBackoff):
     def allow(self, n, attempt):
         return n if self.retries_on else 0
 
-    def observe(self, offered, rejected, dt):
+    def observe(self, offered, rejected, dt, errors=0):
         self._off += offered
         self._rej += rejected
         self._t += dt
@@ -175,7 +178,7 @@ class CircuitBreaker(ExponentialBackoff):
     def blocking(self):
         return self.is_open
 
-    def observe(self, offered, rejected, dt):
+    def observe(self, offered, rejected, dt, errors=0):
         if self.is_open:
             self.timer -= dt
             if self.timer <= 0:

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retry Storm Lab</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #fcfcfb; --line: #e3e2de; --text: #0b0b0b; --text2: #52514e; --muted: #6b6a66;
+    --A: #eb6834; --B: #2a78d6; --ok: #2b8a3e; --bad: #c92a2a; --okbg: #ebfbee; --badbg: #fff0f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
+  header { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; margin-bottom: 4px; }
+  h1 { margin: 0; font-size: 23px; }
+  nav { display: flex; gap: 6px; margin-left: auto; }
+  nav button { font: inherit; border: 1px solid var(--line); background: var(--card); padding: 6px 14px; border-radius: 8px; cursor: pointer; }
+  nav button.on { background: var(--text); color: #fff; border-color: var(--text); }
+  .lead { color: var(--text2); margin: 0 0 16px; max-width: 900px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .lbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+
+  .stories { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .story { display: flex; flex-direction: column; text-align: left; font: inherit; color: inherit; background: var(--card);
+           border: 2px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; }
+  .story:hover:not(:disabled) { border-color: var(--text); }
+  .story.sel { border-color: var(--text); box-shadow: 0 0 0 3px rgba(11,11,11,.08); }
+  .story:disabled { cursor: default; opacity: .55; }
+  .story .n { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .story b { font-size: 15.5px; margin: 2px 0 4px; }
+  .story .txt { color: var(--text2); font-size: 13px; }
+  .story .vs { font-size: 12.5px; font-weight: 600; margin-top: 8px; }
+  .story .go { margin-top: auto; padding-top: 10px; font-weight: 700; }
+
+  details { margin-top: 12px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--text2); }
+  .custom { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 14px; align-items: end; margin-top: 10px; }
+  .custom select, .custom input { font: inherit; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; font-size: 13px; }
+  .opts label { color: var(--text2); }
+  .run { font: inherit; font-weight: 700; padding: 9px 20px; border: 0; border-radius: 9px; background: var(--text); color: #fff; cursor: pointer; }
+  .run:disabled { opacity: .5; }
+  #status { min-height: 24px; margin: 12px 2px; font-weight: 600; color: var(--text2); }
+
+  .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lane { border-top: 6px solid var(--line); min-width: 0; }
+  .lane.A { border-top-color: var(--A); } .lane.B { border-top-color: var(--B); }
+  .who { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 16px; }
+  .tag { color: #fff; border-radius: 6px; padding: 0 9px; }
+  .A .tag { background: var(--A); } .B .tag { background: var(--B); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .tile .v { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .tile .l { font-size: 12px; color: var(--text2); }
+  .tile .v.good { color: var(--ok); } .tile .v.bad { color: var(--bad); }
+
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .chart { position: relative; }
+  .chart h2 { margin: 0 0 6px; font-size: 14px; }
+  canvas { display: block; width: 100%; height: 240px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--text2); margin-top: 6px; }
+  .legend i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 6px; }
+  .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 8px;
+         padding: 6px 9px; font-size: 12.5px; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 2; }
+  .tip i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .verdict { margin-top: 12px; border: 2px solid var(--text); }
+  .verdict h2 { margin: 0 0 6px; font-size: 18px; }
+  .verdict p { margin: 0 0 6px; font-size: 16px; }
+  table.t { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { text-align: left; padding: 5px 14px 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .figs figure { margin: 0 0 18px; }
+  .figs img { max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .figs figcaption { margin-top: 6px; color: var(--text2); }
+  code { background: #eef0f3; padding: 1px 6px; border-radius: 5px; }
+  .hidden { display: none !important; }
+  @media (max-width: 980px) { .stories { grid-template-columns: 1fr 1fr; } .lanes, .charts, .custom { grid-template-columns: 1fr; }
+                              .tiles { grid-template-columns: 1fr 1fr; } nav { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Retry Storm Lab</h1>
+    <nav>
+      <button data-tab="sim" class="on">Simulator</button>
+      <button data-tab="res">Results</button>
+      <button data-tab="live">Live testbed</button>
+    </nav>
+  </header>
+
+  <!-- ============================== SIMULATOR ============================== -->
+  <section id="tab-sim">
+    <p class="lead">Service A calls service B. B can serve 100 requests per second and scales up slowly.
+      The same traffic is simulated twice; only the <b>retry policy</b> of A is different.</p>
+    <div class="stories" id="stories"></div>
+    <details class="card" id="customBox">
+      <summary>Custom run: choose the scenario and both policies yourself</summary>
+      <div class="custom">
+        <div><div class="lbl">Scenario</div><select id="scn"></select><div id="scnDesc" style="font-size:13px;color:var(--text2);margin-top:4px"></div></div>
+        <div><div class="lbl" style="color:var(--A)">Policy A</div><select id="polA"></select><div class="opts" id="optA"></div></div>
+        <div><div class="lbl" style="color:var(--B)">Policy B</div><select id="polB"></select><div class="opts" id="optB"></div></div>
+        <button class="run" id="runCustom">Run</button>
+      </div>
+    </details>
+    <div id="status">Click a story to run it (about 2 seconds).</div>
+
+    <div class="lanes">
+      <div class="card lane A" id="laneA"></div>
+      <div class="card lane B" id="laneB"></div>
+    </div>
+    <div class="charts">
+      <div class="card chart"><h2>Attempts reaching B, per second (new requests + retries)</h2>
+        <canvas id="c1"></canvas><div class="tip" id="t1"></div>
+        <div class="legend"><span><i style="background:var(--A)"></i>policy A</span><span><i style="background:var(--B)"></i>policy B</span>
+          <span><i style="border-top:2px dashed #6b6a66;height:0"></i>new requests (no retries)</span>
+          <span><i style="background:rgba(201,42,42,.18);height:10px"></i>the problem</span></div></div>
+      <div class="card chart"><h2>Capacity that B pays for (requests per second)</h2>
+        <canvas id="c2"></canvas><div class="tip" id="t2"></div>
+        <div class="legend"><span><i style="background:var(--A)"></i>policy A</span><span><i style="background:var(--B)"></i>policy B</span>
+          <span><i style="border-top:2px dashed #6b6a66;height:0"></i>new requests</span></div></div>
+    </div>
+    <div class="card verdict hidden" id="verdict"></div>
+  </section>
+
+  <!-- ============================== RESULTS ============================== -->
+  <section id="tab-res" class="hidden">
+    <p class="lead">Figures from the full experiments (thousands of simulated runs, 10 to 20 random seeds per point).
+      Numbers behind them: <code>results/summary.md</code> and <code>results/ext/ext_summary.md</code>.</p>
+    <div class="figs" id="figs"></div>
+  </section>
+
+  <!-- ============================== LIVE TESTBED ============================== -->
+  <section id="tab-live" class="hidden">
+    <div class="card">
+      <h2 style="margin-top:0">Check on a real system: four HTTP microservices in Docker</h2>
+      <p>The simulator is a model. To check that its conclusions hold on real network calls, the project also has a
+        testbed: <b>gateway &rarr; orders &rarr; inventory + payment</b>, each service in its own container, with real queues,
+        real timeouts and the same retry policies.</p>
+      <p>Start it (Docker Desktop must be running):</p>
+      <p><code>cd testbed</code> &nbsp; <code>docker compose up -d --build</code></p>
+      <p>Then open the live dashboard: <a href="http://localhost:8080" target="_blank" rel="noopener">http://localhost:8080</a>
+        - two identical shops side by side, the same customers hit both.</p>
+      <p style="color:var(--text2)">Results of the testbed experiments: <code>testbed/results_baseline/summary.md</code> and
+        <code>testbed/results/ext/summary.md</code>.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const STORIES = [
+  { role: "The problem", title: "A retry storm wastes money",
+    text: "Load jumps from 80 to 250 requests/s. B scales up slowly.",
+    vs: "A retries freely · B has a retry budget", scenario: "heavy", A: {policy: "backoff"}, B: {policy: "retry_budget"},
+    lesson: "Retries multiply the load on B, and B's autoscaler buys capacity for requests that are only repeats." },
+  { role: "The baseline paper", title: "RetryGuard is too slow for a burst",
+    text: "A 10-second burst of +400 requests/s. RetryGuard waits 30 s before it turns retries off.",
+    vs: "A RetryGuard (30 s) · B severity-adaptive RetryGuard (ours)", scenario: "burst", A: {policy: "retryguard"}, B: {policy: "retryguard_fast"},
+    lesson: "The burst is over before RetryGuard reacts. Counting severe overload faster removes most of the waste." },
+  { role: "Our research question", title: "The overload signal arrives late",
+    text: "Heavy overload, adaptive budget of up to 200 %. The signal “B is overloaded” is on time, or 30 s late.",
+    vs: "A signal on time · B signal 30 s late", scenario: "heavy",
+    A: {policy: "signal_budget", delay: 0, budget: 2.0}, B: {policy: "signal_budget", delay: 30, budget: 2.0},
+    lesson: "While the signal is late the caller still believes B is healthy and spends its whole budget. The larger the budget, the more a late signal costs." },
+  { role: "Cost of idea v1, and our fix", title: "Random glitches, late signal",
+    text: "No overload: for 60 s every third attempt fails by chance. A retry would work. The signal is 10 s late.",
+    vs: "A v1: old signal = overloaded · B v2: our fix", scenario: "transient",
+    A: {policy: "stale_budget_v1", delay: 10}, B: {policy: "stale_budget_v2", delay: 10},
+    lesson: "v1 treats a late signal as a missing one and stops retrying. v2 compares the age with the normal delay, so useful retries survive." },
+  { role: "Partial failure", title: "Half of B's replicas crash",
+    text: "Load stays at 80 requests/s, but B drops from 100 to 50 requests/s for 60 s.",
+    vs: "A retries freely · B adaptive budget", scenario: "degrade", A: {policy: "backoff"}, B: {policy: "adaptive_budget"},
+    lesson: "Demand did not grow at all, yet the retries make the autoscaler buy extra capacity. A budget keeps the bill flat." },
+];
+const FIG_CAPTIONS = {
+  "fig_ext_overview.png": "All 12 policies on 5 scenarios. Left: how much more capacity B buys than it needs. Right: failed requests. Baseline policies above the gap, our extensions below.",
+  "fig_ext_delay.png": "Our research question: what a late overload signal does to adaptive retry budgets. v1 is safe but loses useful retries (right panel); v2 keeps them.",
+  "fig_ext_budget_sweep.png": "The larger the budget, the more a late signal costs (top row). An extra local failure signal removes the effect (bottom row).",
+  "fig_ext_blackout.png": "The overload signal disappears just before the trouble starts.",
+  "fig_ext_guard_family.png": "RetryGuard family over time: the paper's 30 s detection, our severity-adaptive detection, and the hybrid with a budget.",
+  "fig_timeseries.png": "Baseline: retries and capacity over time.",
+  "fig_benchmarks.png": "Baseline: six policies on four scenarios.",
+  "fig_retryguard_sweep.png": "Baseline: sensitivity of RetryGuard to its threshold and detection interval.",
+};
+const $ = id => document.getElementById(id);
+const GREY = "#6b6a66", CA = "#eb6834", CB = "#2a78d6";
+let META = null, LAST = null, busy = false;
+
+// ---------- tabs
+for (const b of document.querySelectorAll("nav button")) b.onclick = () => {
+  for (const x of document.querySelectorAll("nav button")) x.classList.toggle("on", x === b);
+  for (const t of ["sim", "res", "live"]) $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+  if (b.dataset.tab === "sim" && LAST) drawAll();
+};
+
+// ---------- stories and custom controls
+$("stories").innerHTML = STORIES.map((s, i) => `<button class="story" data-i="${i}"><div class="n">Story ${i + 1} · ${s.role}</div>
+  <b>${s.title}</b><span class="txt">${s.text}</span><span class="vs">${s.vs}</span><div class="go">▶ Run</div></button>`).join("");
+$("stories").onclick = e => { const b = e.target.closest(".story"); if (b && !busy) runSim(STORIES[+b.dataset.i], +b.dataset.i); };
+
+function optionRow(side) {
+  return `<label>signal delay<select id="delay${side}">${[0, 1, 3, 10, 30].map(d => `<option value="${d}">${d} s</option>`).join("")}</select></label>
+          <label>max budget<select id="budget${side}">${[0.2, 0.5, 1, 2].map(r => `<option value="${r}">${r * 100} %</option>`).join("")}</select></label>
+          <label>signal lost<select id="black${side}"><option value="">no</option><option value="1">25–150 s</option></select></label>`;
+}
+function spec(side) {
+  return {policy: $("pol" + side).value, delay: +$("delay" + side).value, budget: +$("budget" + side).value, blackout: !!$("black" + side).value};
+}
+function syncOpts() {
+  for (const side of ["A", "B"]) {
+    const p = META.policies.find(p => p.name === $("pol" + side).value);
+    $("opt" + side).style.visibility = p && p.signal ? "visible" : "hidden";
+  }
+  $("scnDesc").textContent = META.scenarios.find(s => s.name === $("scn").value).description;
+}
+$("runCustom").onclick = () => { if (!busy) runSim({scenario: $("scn").value, A: spec("A"), B: spec("B"), custom: true}, -1); };
+
+function label(sp) {
+  const p = META.policies.find(p => p.name === sp.policy);
+  let s = p.label;
+  if (p.signal) {
+    if (sp.budget && sp.budget !== 0.2) s += `, budget ${sp.budget * 100} %`;
+    s += `, signal ${sp.delay || 0} s late`;
+    if (sp.blackout) s += ", signal lost";
+  }
+  return s;
+}
+
+// ---------- run
+async function runSim(story, idx) {
+  busy = true;
+  for (const b of $("stories").children) { b.disabled = true; b.classList.toggle("sel", +b.dataset.i === idx); }
+  $("runCustom").disabled = true;
+  $("status").textContent = "Simulating 500 seconds of traffic, twice…";
+  try {
+    const res = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({scenario: story.scenario, A: story.A, B: story.B, seed: 0})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "error");
+    LAST = {story, data};
+    $("status").textContent = "Scenario “" + story.scenario + "”: " + META.scenarios.find(s => s.name === story.scenario).description;
+    drawAll();
+  } catch (e) { $("status").textContent = "Could not run the simulation: " + e.message; }
+  busy = false;
+  for (const b of $("stories").children) b.disabled = false;
+  $("runCustom").disabled = false;
+}
+
+// ---------- lanes
+function tile(v, l, cls) { return `<div class="tile"><div class="v ${cls || ""}">${v}</div><div class="l">${l}</div></div>`; }
+function drawLane(side) {
+  const m = LAST.data[side].metrics, o = LAST.data[side === "A" ? "B" : "A"].metrics;
+  const better = (a, b, lowIsGood) => Math.abs(a - b) < 1e-9 ? "" : ((a < b) === lowIsGood ? "good" : "bad");
+  $("lane" + side).innerHTML = `<div class="who"><span class="tag">${side}</span><span>${label(LAST.story[side])}</span></div>
+    <div class="tiles">
+      ${tile((100 * m.success_rate).toFixed(1) + "%", "of requests answered", better(m.success_rate, o.success_rate, false))}
+      ${tile(Math.round(m.peak_capacity), "peak capacity B had to buy (it started at 100)", better(m.peak_capacity, o.peak_capacity, true))}
+      ${tile(m.retries_per_request.toFixed(2), "retries per request")}
+      ${tile(m.p99_latency_event_s.toFixed(1) + " s", "p99 latency during the problem")}
+    </div>`;
+}
+
+// ---------- charts with a hover layer
+function chart(canvas, tip, series, event, hoverIdx) {
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== W * dpr || canvas.height !== H * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+  const c = canvas.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const L = 46, R = 12, T = 8, B = 24, pw = W - L - R, ph = H - T - B, n = series[0].y.length;
+  let ymax = 100;
+  for (const s of series) for (const v of s.y) if (v > ymax) ymax = v;
+  const step = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000].find(k => k * 4 >= ymax * 1.05) || 10000;
+  ymax = step * 4;                                   // four round grid steps
+  const X = i => L + pw * i / (n - 1), Y = v => T + ph * (1 - v / ymax);
+  if (event) { c.fillStyle = "rgba(201,42,42,.10)"; c.fillRect(X(event[0]), T, X(Math.min(event[1], n - 1)) - X(event[0]), ph); }
+  c.font = "11.5px Segoe UI"; c.fillStyle = "#52514e"; c.strokeStyle = "#e3e2de"; c.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const v = ymax * i / 4; c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.fillText(Math.round(v), 6, Y(v) + 4); }
+  for (let t = 0; t < n; t += 50) c.fillText(t + " s", X(t) - 10, H - 6);
+  for (const s of series) {
+    c.strokeStyle = s.color; c.lineWidth = s.dash ? 1.5 : 2; c.setLineDash(s.dash || []); c.beginPath();
+    s.y.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)));
+    c.stroke(); c.setLineDash([]);
+  }
+  if (hoverIdx != null) {
+    c.strokeStyle = "#0b0b0b"; c.lineWidth = 1; c.beginPath(); c.moveTo(X(hoverIdx), T); c.lineTo(X(hoverIdx), T + ph); c.stroke();
+    for (const s of series) { c.fillStyle = s.color; c.strokeStyle = "#fcfcfb"; c.lineWidth = 2; c.beginPath(); c.arc(X(hoverIdx), Y(s.y[hoverIdx]), 4.5, 0, 6.3); c.fill(); c.stroke(); }
+    tip.innerHTML = `<b>t = ${hoverIdx} s</b><br>` + series.map(s => `<i style="background:${s.color}"></i>${s.name}: <b>${Math.round(s.y[hoverIdx])}</b>`).join("<br>");
+    tip.style.display = "block";
+    const left = X(hoverIdx) + 14;
+    tip.style.left = (left + tip.offsetWidth > W ? X(hoverIdx) - tip.offsetWidth - 14 : left) + "px";
+    tip.style.top = "44px";
+  } else tip.style.display = "none";
+  canvas._geom = {L, pw, n};
+}
+function bindHover(canvas, redraw) {
+  canvas.onmousemove = e => {
+    const g = canvas._geom; if (!g) return;
+    const r = canvas.getBoundingClientRect();
+    redraw(Math.max(0, Math.min(g.n - 1, Math.round((e.clientX - r.left - g.L) / g.pw * (g.n - 1)))));
+  };
+  canvas.onmouseleave = () => redraw(null);
+}
+function drawCharts(h1, h2) {
+  const a = LAST.data.A.series, b = LAST.data.B.series, ev = LAST.data.event;
+  chart($("c1"), $("t1"), [{name: "new requests", y: a.new_per_s, color: GREY, dash: [5, 4]},
+    {name: "A", y: a.offered_per_s, color: CA}, {name: "B", y: b.offered_per_s, color: CB}], ev, h1);
+  chart($("c2"), $("t2"), [{name: "new requests", y: a.new_per_s, color: GREY, dash: [5, 4]},
+    {name: "A", y: a.capacity, color: CA}, {name: "B", y: b.capacity, color: CB}], ev, h2);
+}
+bindHover($("c1"), i => LAST && drawCharts(i, null));
+bindHover($("c2"), i => LAST && drawCharts(null, i));
+
+// ---------- verdict
+function drawVerdict() {
+  const a = LAST.data.A.metrics, b = LAST.data.B.metrics, s = LAST.story;
+  const rows = [["Requests answered", (100 * a.success_rate).toFixed(2) + " %", (100 * b.success_rate).toFixed(2) + " %"],
+    ["Peak capacity of B (req/s)", Math.round(a.peak_capacity), Math.round(b.peak_capacity)],
+    ["Capacity-seconds B paid for", Math.round(a.capacity_seconds).toLocaleString("en"), Math.round(b.capacity_seconds).toLocaleString("en")],
+    ["Retries per request", a.retries_per_request.toFixed(3), b.retries_per_request.toFixed(3)],
+    ["Attempts reaching B per request", a.amplification.toFixed(2), b.amplification.toFixed(2)],
+    ["p99 latency during the problem (s)", a.p99_latency_event_s.toFixed(1), b.p99_latency_event_s.toFixed(1)],
+    ["Seconds until fewer than 5 % fail", Math.round(a.time_to_healthy_s), Math.round(b.time_to_healthy_s)]];
+  let text;
+  const dc = b.peak_capacity - a.peak_capacity, ds = 100 * (b.success_rate - a.success_rate);
+  if (Math.abs(dc) > 0.05 * Math.max(a.peak_capacity, b.peak_capacity)) {
+    const [lo, hi, l, h] = dc < 0 ? ["B", "A", b, a] : ["A", "B", a, b];
+    text = `With policy ${hi}, service B had to buy up to ${Math.round(h.peak_capacity)} requests/s of capacity; with policy ${lo} only ${Math.round(l.peak_capacity)}.`;
+  } else text = `Both policies made B buy about the same capacity (${Math.round(a.peak_capacity)} vs ${Math.round(b.peak_capacity)} requests/s).`;
+  if (Math.abs(ds) >= 0.3) text += ` Policy ${ds > 0 ? "B" : "A"} answered more requests: ${(100 * Math.max(a.success_rate, b.success_rate)).toFixed(1)} % vs ${(100 * Math.min(a.success_rate, b.success_rate)).toFixed(1)} %.`;
+  else text += ` The share of answered requests is practically the same (${(100 * a.success_rate).toFixed(1)} % vs ${(100 * b.success_rate).toFixed(1)} %).`;
+  $("verdict").innerHTML = `<h2>Result</h2><p>${text}</p>${s.lesson ? `<p><b>Takeaway: ${s.lesson}</b></p>` : ""}
+    <table class="t"><tr><th></th><th style="color:var(--A)">A</th><th style="color:var(--B)">B</th></tr>
+    ${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>`;
+  $("verdict").classList.remove("hidden");
+}
+function drawAll() { drawLane("A"); drawLane("B"); drawCharts(null, null); drawVerdict(); }
+window.addEventListener("resize", () => LAST && drawCharts(null, null));
+
+// ---------- start
+(async () => {
+  META = await (await fetch("/api/meta")).json();
+  const opt = p => `<option value="${p.name}">${p.label}${p.ours ? "  (ours)" : ""}</option>`;
+  $("scn").innerHTML = META.scenarios.map(s => `<option value="${s.name}">${s.name}</option>`).join("");
+  $("scn").value = "heavy";
+  for (const side of ["A", "B"]) { $("pol" + side).innerHTML = META.policies.map(opt).join(""); $("opt" + side).innerHTML = optionRow(side); $("pol" + side).onchange = syncOpts; }
+  $("polA").value = "backoff"; $("polB").value = "adaptive_budget"; $("scn").onchange = syncOpts; syncOpts();
+  for (const side of ["A", "B"]) $("lane" + side).innerHTML = `<div class="who"><span class="tag">${side}</span><span>Policy ${side}</span></div>
+    <div class="tiles">${tile("—", "of requests answered")}${tile("—", "peak capacity B had to buy")}${tile("—", "retries per request")}${tile("—", "p99 latency during the problem")}</div>`;
+  const order = Object.keys(FIG_CAPTIONS).filter(f => META.figures.includes(f)).concat(META.figures.filter(f => !(f in FIG_CAPTIONS)));
+  $("figs").innerHTML = order.map(f => `<figure><img src="/figures/${f}" alt="${f}" loading="lazy"><figcaption>${FIG_CAPTIONS[f] || f}</figcaption></figure>`).join("");
+})();
+</script>
+</body>
+</html>
